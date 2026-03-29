@@ -1,0 +1,31 @@
+#!name=Spotify Premium Unlock 2026
+#!desc=去广告+无限切歌+会员伪装 | 最新版可用
+#!author=YourName
+#!category=Music
+
+[MITM]
+hostname = *.spotify.com,*.spotifycdn.com,*.akamaized.net,spclient.wg.spotify.com
+
+[Script]
+http-response ^https://spclient\.wg\.spotify\.com/(desktop/api/v2/authentication|user-info|state/v1/me) requires-body=true, script-path = <<EOF
+let res = JSON.parse($response.body||"{}");
+if(res.product)res.product="premium";
+if(res.features){
+  res.features.canSkipAnySong=true;
+  res.features.unlimitedSkips=true;
+  res.features.adShowEnabled=false;
+  res.features.audioAdsEnabled=false;
+}
+$done({body:JSON.stringify(res)});
+EOF
+
+http-response ^https://(spclient\.wg\.spotify\.com|api\.spotify\.com)/(ad|ads|audio-ad|sponsored) requires-body=true, script-path = <<EOF
+$done({body:"{}"});
+EOF
+
+http-response ^https://spclient\.wg\.spotify\.com/player-api/v1/(skip|track) requires-body=true, script-path = <<EOF
+let res = JSON.parse($response.body||"{}");
+if(res?.constraints?.skips?.quota) res.constraints.skips.quota=1000;
+if(res?.track?.canSkip===false) res.track.canSkip=true;
+$done({body:JSON.stringify(res)});
+EOF
