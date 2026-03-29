@@ -1,31 +1,35 @@
 #!name=Spotify Premium Unlock 2026
-#!desc=去广告+无限切歌+会员伪装 | 最新版可用
-#!author=YourName
+#!desc=去广告+无限切歌+会员伪装 | 全接口覆盖
+#!author=Local
 #!category=Music
 
 [MITM]
-hostname = *.spotify.com,*.spotifycdn.com,*.akamaized.net,spclient.wg.spotify.com
+hostname = *.spotify.com,*.spotifycdn.com,*.akamaized.net,spclient.wg.spotify.com,api.spotify.com
 
 [Script]
-http-response ^https://spclient\.wg\.spotify\.com/(desktop/api/v2/authentication|user-info|state/v1/me) requires-body=true, script-path = <<EOF
+# 伪装会员状态（全接口）
+http-response ^https://(spclient\.wg\.spotify\.com|api\.spotify\.com)/(user-info|me|state|authentication) requires-body=true, script-path = <<EOF
 let res = JSON.parse($response.body||"{}");
-if(res.product)res.product="premium";
-if(res.features){
-  res.features.canSkipAnySong=true;
-  res.features.unlimitedSkips=true;
-  res.features.adShowEnabled=false;
-  res.features.audioAdsEnabled=false;
+if(res.product) res.product = "premium";
+if(res.features) {
+  res.features.canSkipAnySong = true;
+  res.features.unlimitedSkips = true;
+  res.features.adShowEnabled = false;
+  res.features.audioAdsEnabled = false;
+  res.features.disallowSkip = false;
 }
-$done({body:JSON.stringify(res)});
+$done({body: JSON.stringify(res)});
 EOF
 
+# 拦截所有广告接口
 http-response ^https://(spclient\.wg\.spotify\.com|api\.spotify\.com)/(ad|ads|audio-ad|sponsored) requires-body=true, script-path = <<EOF
 $done({body:"{}"});
 EOF
 
+# 解锁跳过限制
 http-response ^https://spclient\.wg\.spotify\.com/player-api/v1/(skip|track) requires-body=true, script-path = <<EOF
 let res = JSON.parse($response.body||"{}");
-if(res?.constraints?.skips?.quota) res.constraints.skips.quota=1000;
-if(res?.track?.canSkip===false) res.track.canSkip=true;
-$done({body:JSON.stringify(res)});
+if(res?.constraints?.skips?.quota) res.constraints.skips.quota = 999;
+if(res?.track?.canSkip === false) res.track.canSkip = true;
+$done({body: JSON.stringify(res)});
 EOF
